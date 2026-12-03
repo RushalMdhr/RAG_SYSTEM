@@ -19,8 +19,14 @@ class Settings(BaseSettings):
     app_name: str = "Palm Mind AI API"
     app_version: str = "0.1.0"
     app_env: str = "development"
+
     database_url: str = Field(default="", min_length=1)
+
     qdrant_url: str = "http://localhost:6333"
+    qdrant_collection_name: str = "documents"
+    
+    embedding_dimension: int = 384
+
     redis_url: str = "redis://localhost:6379/0"
     ollama_base_url: str = "http://localhost:11434"
 
