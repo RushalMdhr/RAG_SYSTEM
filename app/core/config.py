@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     embedding_dimension: int = 384
 
     redis_url: str = "redis://localhost:6379/0"
+
+    ollama_model: str = "llama3.2:3b"
     ollama_base_url: str = "http://localhost:11434"
 
 
