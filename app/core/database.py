@@ -39,6 +39,7 @@ async def init_db() -> None:
     """Create database tables."""
 
     from app.models.document import Document  # noqa: F401
+    from app.models.booking import Booking
 
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)

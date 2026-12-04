@@ -9,7 +9,7 @@ from app.api.conversation import router as conversation_router
 from app.api.ingestion import router as ingestion_router
 from app.core.config import get_settings
 from app.core.database import engine, init_db
-
+from app.api.booking import router as booking_router
 
 settings = get_settings()
 
@@ -40,6 +40,11 @@ app.include_router(
     tags=["ingestion"],
 )
 
+app.include_router(
+    booking_router,
+    prefix="/api/v1/bookings",
+    tags=["Bookings"],
+)
 
 app.include_router(
     conversation_router,

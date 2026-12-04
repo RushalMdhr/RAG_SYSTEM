@@ -8,6 +8,7 @@ from app.core.config import get_settings
 async def generate_answer(
     query: str,
     context_chunks: list[dict],
+    history: list[dict] | None = None,
 ) -> str:
     if not query.strip():
         raise ValueError("Query cannot be empty.")
@@ -27,26 +28,53 @@ async def generate_answer(
             "role": "system",
             "content": (
                 "You are a helpful document-based assistant. "
-                "Answer using only the provided context. "
-                "If the context does not contain the answer, "
-                "clearly say you don't have enough information. "
+                "Answer using the provided context and conversation history. "
+                "If the context does not contain the answer, say so. "
                 "Do not invent facts."
             ),
-        },
-        {
-            "role": "user",
-            "content": f"""
-Context:
-{context}
-
-Question:
-{query}
-
-Provide a clear and relevant answer.
-""",
-        },
+        }
     ]
 
+#     messages = [
+#         {
+#             "role": "system",
+#             "content": (
+#                 "You are a helpful document-based assistant. "
+#                 "Answer using only the provided context. "
+#                 "If the context does not contain the answer, "
+#                 "clearly say you don't have enough information. "
+#                 "Do not invent facts."
+#             ),
+#         },
+#         {
+#             "role": "user",
+#             "content": f"""
+# Context:
+# {context}
+
+# Question:
+# {query}
+
+# Provide a clear and relevant answer.
+# """,
+#         },
+#     ]
+    if history:
+        messages.extend(history)
+
+    messages.append({
+        "role": "user",
+        "content": f"""
+        Context:
+        {context}
+
+        Question:
+        {query}
+
+        Answer clearly using the context.
+        """,
+            })
+    
     async with httpx.AsyncClient(timeout=120.0) as client:
         response = await client.post(
             f"{settings.ollama_base_url.rstrip('/')}/api/chat",
