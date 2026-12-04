@@ -8,15 +8,20 @@ from fastapi import FastAPI
 from app.api.conversation import router as conversation_router
 from app.api.ingestion import router as ingestion_router
 from app.core.config import get_settings
-from app.core.database import engine
+from app.core.database import engine, init_db
+from app.api.booking import router as booking_router
 
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Release shared database resources when the application shuts down."""
+    """Initialize database and release resources."""
+
+    await init_db()
+
     yield
+
     await engine.dispose()
 
 
@@ -32,8 +37,14 @@ app = FastAPI(
 app.include_router(
     ingestion_router,
     prefix="/api/v1/ingestion",
-    tags=["ingestion"],
 )
+
+app.include_router(
+    booking_router,
+    prefix="/api/v1/bookings",
+    tags=["Bookings"],
+)
+
 app.include_router(
     conversation_router,
     prefix="/api/v1/conversations",

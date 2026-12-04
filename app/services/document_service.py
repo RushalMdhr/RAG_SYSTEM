@@ -1,5 +1,5 @@
 """Services for extracting text from uploaded documents."""
-import fitz
+import pymupdf
 
 def extract_text(content: bytes, file_type: str) -> str:
     """
@@ -18,7 +18,7 @@ def extract_text(content: bytes, file_type: str) -> str:
 
     try:
         if file_type == ".pdf":
-            with fitz.open(stream=content, filetype="pdf") as document:
+            with pymupdf.open(stream=content, filetype="pdf") as document:
                 text = "\n".join(
                     page.get_text() for page in document
                 )
@@ -34,5 +34,5 @@ def extract_text(content: bytes, file_type: str) -> str:
 
         return text.strip()
 
-    except (fitz.FileDataError, UnicodeDecodeError) as exc:
+    except (pymupdf.FileDataError, UnicodeDecodeError) as exc:
         raise ValueError("Unable to read document content") from exc

@@ -1,0 +1,173 @@
+// link : http://127.0.0.1:8000/api/v1/conversations/chat
+// ----------------------------------------- request body 1 -------------------------
+{
+  "query": "My name is Rushal. Am I part of the team for this project?",
+  "limit": 5
+}
+// result:
+{
+  "session_id": "b0feb230-1132-4e80-9b4b-a8858f801a15",
+  "query": "My name is Rushal. Am I part of the team for this project?",
+  "answer": "No, you are not part of the team for this project. According to the context, the team members are:\n\n1. Kriti Koju (790317)\n2. Malika Budhathoki (790319)\n3. Rushal Manandhar (790333) - This is you\n4. Xenium Suwal (790348)\n\nYou are the fourth team member, not the team leader or supervisor.",
+  "sources": [
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 35,
+      "similarity_score": 0.307347
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 2,
+      "similarity_score": 0.2854265
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 3,
+      "similarity_score": 0.2765903
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 81,
+      "similarity_score": 0.27280328
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 1,
+      "similarity_score": 0.27076143
+    }
+  ]
+}
+// ----------------------------------------- request body 2 -------------------------
+{
+  "query": "can you tell me my full name?",
+  "session_id": "b0feb230-1132-4e80-9b4b-a8858f801a15",
+  "limit": 5
+}
+{
+  "session_id": "b0feb230-1132-4e80-9b4b-a8858f801a15",
+  "query": "can you tell me my full name?",
+  "answer": "I can answer that for you, Rushal. According to the context, your full name is Rushal Manandhar.",
+  "sources": [
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 98,
+      "similarity_score": 0.18736678
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 109,
+      "similarity_score": 0.15263799
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 3,
+      "similarity_score": 0.14536425
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 56,
+      "similarity_score": 0.141759
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 41,
+      "similarity_score": 0.13908836
+    }
+  ]
+}
+
+// ----------------------------------------- request body 3 -------------------------
+{
+  "query": "can you tell me my name?",
+  "limit": 5
+}
+
+{
+  "session_id": "c9940183-5803-46f7-ba28-b83a4264e188",
+  "query": "can you tell me my name?",
+  "answer": "I don't have any information about your name in the provided context. The context appears to be related to an AI-based interview preparation system, and it doesn't mention any personal details about you, including your name.",
+  "sources": [
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 98,
+      "similarity_score": 0.18961656
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 109,
+      "similarity_score": 0.16097486
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 56,
+      "similarity_score": 0.15804674
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 3,
+      "similarity_score": 0.15598492
+    },
+    {
+      "filename": "Mid Defence Report VII sem.pdf",
+      "document_id": "283f2b6f-6567-426a-8ebe-80a56dec016b",
+      "chunk_index": 108,
+      "similarity_score": 0.14959008
+    }
+  ]
+}
+
+// ----------------------------------------- Booking request  -------------------------
+{
+  "message": "My name is Rushal Manandhar. My email is rushal@example.com. Book an interview for December 5, 2026 at 10 AM."
+}
+
+// result:
+{
+  "status": "success",
+  "message": "Interview booking confirmed.",
+  "booking": {
+    "booking_id": "460bfc1c-cdde-41e8-ab89-e7a45bbe74b8",
+    "name": "Rushal Manandhar",
+    "email": "rushal@example.com",
+    "interview_datetime": "2026-12-05T10:00:00",
+    "status": "confirmed",
+    "already_booked": false
+  }
+}
+
+// ----------------------------------------- Booking request 2  -------------------------
+{
+  "message": "I want to book an interview. My name is Rushal."
+}
+
+{
+  "status": "incomplete",
+  "message": "Please provide the missing booking details.",
+  "missing_fields": [
+    "email",
+    "date",
+    "time"
+  ],
+  "extracted_details": {
+    "name": "Rushal",
+    "email": null,
+    "date": null,
+    "time": null
+  }
+}
+
+// ----------------------------------------- Booking request  -------------------------
