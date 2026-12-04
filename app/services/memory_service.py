@@ -39,3 +39,20 @@ async def save_message(
 
 async def clear_history(session_id: str) -> None:
     await redis_client.delete(f"chat:{session_id}")
+
+
+async def get_booking_state(session_id: str) -> dict | None:
+    value = await redis_client.get(f"booking:{session_id}")
+    return json.loads(value) if value else None
+
+
+async def save_booking_state(session_id: str, details: dict) -> None:
+    await redis_client.set(
+        f"booking:{session_id}",
+        json.dumps(details),
+        ex=86400,
+    )
+
+
+async def clear_booking_state(session_id: str) -> None:
+    await redis_client.delete(f"booking:{session_id}")

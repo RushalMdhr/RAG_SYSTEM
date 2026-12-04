@@ -1,4 +1,5 @@
 """Document-ingestion API route declarations."""
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Depends
@@ -12,13 +13,7 @@ router = APIRouter(
     prefix="/documents",
     tags=["Document Ingestion"]
 )
-
-
-@router.post("/tester")
-async def tester():
-    return {
-            "k xa sathi" : "thik xau??"
-        }
+logger = logging.getLogger(__name__)
 
 @router.post("/upload")
 async def upload_document(
@@ -78,19 +73,8 @@ async def upload_document(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     except Exception as exc:
+        logger.exception("Document ingestion failed.")
         raise HTTPException(
             status_code=500,
             detail="Document ingestion failed",
         ) from exc
-    # 4. Return file information
-    return {
-        "message": "Document processed successfully",
-        "filename": file.filename,
-        "file_type": extension,
-        "size_bytes": len(content),
-        "extracted_characters": len(extracted_text),
-        "text_preview": extracted_text[:500],
-        "chunking_strategy": strategy,
-        "total_chunks": len(chunks),
-        "chunks_preview": chunks[:3],
-    }

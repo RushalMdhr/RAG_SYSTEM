@@ -42,7 +42,18 @@ async def book_interview(
                 "extracted_details": details,
             }
 
+        if not isinstance(details["name"], str):
+            raise ValueError("Invalid candidate name")
+        name = details["name"].strip()
+        if not name or len(name) > 150:
+            raise ValueError("Invalid candidate name")
+        if not isinstance(details["email"], str):
+            raise ValueError("Invalid email")
         validated_email = email_adapter.validate_python(details["email"])
+        if not isinstance(details["date"], str) or not isinstance(
+            details["time"], str
+        ):
+            raise ValueError("Invalid interview date or time")
 
         interview_datetime = datetime.strptime(
             f"{details['date']} {details['time']}",
@@ -56,15 +67,19 @@ async def book_interview(
             )
 
         booking = await create_booking(
-            name=details["name"],
+            name=name,
             email=str(validated_email),
             interview_datetime=interview_datetime,
             db=db,
         )
 
         return {
-            "status": "success",
-            "message": "Interview booked successfully.",
+            "status": (
+                "already_booked"
+                if booking.get("already_booked", False)
+                else "success"
+            ),
+            "message": "Interview booking confirmed.",
             "booking": booking,
         }
 

@@ -1,71 +1,174 @@
 # Palm Mind AI Backend
 
-A Python 3.11+ FastAPI foundation for the Palm Mind AI backend. It includes
-configuration, an asynchronous PostgreSQL session setup, API router mounting,
-and Docker Compose services for PostgreSQL, Qdrant, Redis, and Ollama. The
-ingestion and conversation routers are intentionally empty; no RAG pipeline or
-business logic is implemented yet.
+Document-based conversational RAG API with interview booking. FastAPI
+coordinates document extraction and indexing, semantic retrieval, Ollama
+answer generation, Redis conversation memory, and PostgreSQL metadata.
 
-## Local development
+## Architecture
 
-1. Create and activate a virtual environment:
+```text
+PDF/TXT upload -> text extraction -> fixed/recursive chunking -> embeddings
+              -> Qdrant vectors + PostgreSQL document metadata
 
-   ```powershell
-   py -3.11 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+Chat -> Redis history -> Qdrant retrieval -> Ollama grounded answer
+Booking request -> Ollama field extraction -> Redis pending details
+                -> PostgreSQL booking after all fields validate
+```
 
-2. Install dependencies and create local configuration:
+The API constructs the retrieval and generation steps directly; it does not
+use a RetrievalQA chain. Chat history and incomplete booking details expire
+after 24 hours. Answers with no retrieved chunks use a clear no-context reply.
 
-   ```powershell
-   python -m pip install -r requirements.txt
-   Copy-Item .env.example .env
-   ```
+## Technology
 
-   `.env.example` uses a local-only sample password. Replace it for any
-   non-local use, and keep `DATABASE_URL` credentials in sync with the
-   PostgreSQL variables. Percent-encode reserved characters in URL credentials.
+- Python 3.11+, FastAPI, Pydantic
+- PostgreSQL with SQLAlchemy async sessions
+- Qdrant vector database and Sentence Transformers embeddings
+- Redis conversation and pending-booking state
+- Ollama for answer generation and booking-field extraction
+- PyMuPDF for PDF text extraction
+- Docker Compose for PostgreSQL, Qdrant, Redis, and optional Ollama
 
-3. Start the four infrastructure services:
+## Project structure
 
-   ```powershell
-   docker compose up -d
-   ```
+```text
+app/
+  api/          HTTP endpoints
+  core/         settings and database session
+  models/       PostgreSQL models
+  services/     ingestion, embeddings, retrieval, generation, memory, booking
+tests/          unit tests (external services are mocked)
+```
 
-4. Start the API:
+## Prerequisites and setup
 
-   ```powershell
-   python -m uvicorn app.main:app --reload
-   ```
+- Python 3.11+
+- Docker Desktop with Docker Compose
+- Ollama available locally, with the model named by `OLLAMA_MODEL` already
+  installed
+- The configured Sentence Transformers embedding model available to the
+  runtime
 
-   Check `http://localhost:8000/health` or open interactive docs at
-   `http://localhost:8000/docs`.
+Create a virtual environment and install dependencies:
 
-Run the focused tests with `python -m pytest`.
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+} else {
+    Write-Host ".env already exists; leaving it unchanged."
+}
+```
 
-## Docker services and networking
+Edit `.env` for your local setup. Keep it private; it is ignored by Git.
+`DATABASE_URL` must use the same database, user, and password as the
+`POSTGRES_*` settings. The checked-in `.env.example` contains placeholders,
+not credentials.
 
-Compose starts exactly four infrastructure services. They share the
-`palm-mind` bridge network and can address each other by service name:
-`postgres:5432`, `qdrant:6333` (HTTP) / `qdrant:6334` (gRPC),
-`redis:6379`, and `ollama:11434`. Ports are also published to the host for
-local development. Named volumes retain each service's data across restarts.
+## Start services and API
 
-The API is not a Compose service, so when running it on the host use the
-`localhost` URLs in `.env`. If you later run the API in a container on the
-same network, use the service-name hosts instead (for example,
-`postgres` in `DATABASE_URL`, `http://qdrant:6333`, `redis://redis:6379/0`,
-and `http://ollama:11434`).
+For local development with Ollama already running on the host, start the
+database, vector store, and Redis only. This avoids starting a separate,
+empty Ollama container or downloading any models:
 
-Ollama starts without downloading a model. Pull one explicitly when needed,
-for example `docker compose exec ollama ollama pull <model-name>`.
+```powershell
+docker compose up -d postgres qdrant redis
+ollama list
+python -m uvicorn app.main:app --reload
+```
 
-## Foundation notes
+Set `OLLAMA_MODEL` in `.env` to the exact name shown by `ollama list` and leave
+`OLLAMA_BASE_URL=http://localhost:11434` for the local host service. Do not
+pull a model unless one is actually missing and you choose to install it.
 
-- `/health` is a liveness check only; it does not claim that dependent
-  infrastructure is available.
-- Swagger UI and ReDoc are available at `/docs` and `/redoc`.
-- `DATABASE_URL` is required. Other service URLs can be overridden with
-  environment variables as listed in `.env.example`.
-- The Dockerfile builds the API image separately; Compose intentionally
-  contains only the four requested infrastructure services.
+The optional Compose Ollama service has its own persistent model volume. If
+you choose to use it instead of host Ollama, set the API's model URL to
+`http://localhost:11434` and make sure the required model is present in that
+container before making requests. Compose does not pull models automatically.
+
+API health and interactive documentation:
+
+- `GET http://localhost:8000/health`
+- Swagger UI: `http://localhost:8000/docs`
+
+## API endpoints
+
+### Upload a document
+
+`POST /api/v1/ingestion/documents/upload` accepts PDF or TXT multipart files.
+Chunking options are `fixed` or `recursive`; defaults are recursive chunks of
+1000 characters with 200 characters overlap.
+
+```powershell
+curl.exe -X POST http://localhost:8000/api/v1/ingestion/documents/upload `
+  -F "file=@.\sample.pdf" `
+  -F "strategy=recursive" `
+  -F "chunk_size=1000" `
+  -F "overlap=200"
+```
+
+### Ask a document question
+
+`POST /api/v1/conversations/chat` returns an answer and source filenames,
+document IDs, chunk indices, and similarity scores. Reuse the returned
+`session_id` to continue a conversation.
+
+```json
+{
+  "query": "Summarize the main points.",
+  "session_id": "optional-existing-session-id",
+  "document_id": "optional-document-id",
+  "limit": 5
+}
+```
+
+Omit `session_id` to start a new conversation. Clear stored chat and pending
+booking details with `DELETE /api/v1/conversations/chat/{session_id}`.
+
+### Book an interview in chat
+
+Start with a request such as `"Please schedule an interview"`. The chat route
+asks for missing name, email, date, and time one at a time. It validates the
+email and a future date/time, then confirms only after PostgreSQL commits the
+booking.
+
+The single-message endpoint `POST /api/v1/bookings/book` is also available:
+
+```json
+{
+  "message": "Book Ada Lovelace, ada@example.com, for 2099-12-31 at 12:00."
+}
+```
+
+No calendar availability integration is configured, so a confirmation does
+not mean calendar availability was checked. Repeated sequential submissions
+for the same email and interview time return the existing booking rather than
+creating another; concurrent requests would require a database uniqueness
+constraint to guarantee idempotency.
+
+## Tests
+
+Run the test suite:
+
+```powershell
+python -m pytest -q
+```
+
+Unit tests mock Ollama, Qdrant, Redis, and embedding inference; they do not
+need Docker services or model downloads. The embedding model and external
+services are still required when exercising the live API.
+
+## Docker services
+
+Compose defines PostgreSQL, Qdrant, Redis, and optional Ollama. Data is stored
+in named volumes, which persist across service restarts. Stop services without
+deleting data with:
+
+```powershell
+docker compose down
+```
+
+Do not use `docker compose down -v` unless you intentionally want to delete
+database and service data.
